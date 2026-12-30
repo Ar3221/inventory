@@ -1,0 +1,53 @@
+# Main Gate Vehicle Counter — Camera 49 (Main Gate-2) & Camera 51 (Main Road)
+# Cross-verified daily counting of cars and trucks (PRAMA NVR, Asia/Kolkata).
+#
+# Line geometry is calibrated on each camera's native frame in normalised
+# coordinates [x, y] (0..1).  `a -> b` is the ordered virtual line segment:
+# a vehicle counts when its tracked centre crosses the segment.  Crossing from
+# the negative side of the vector a->b to the positive side counts as
+# `neg_to_pos_direction`; the reverse crossing counts as the opposite
+# direction (IN <-> OUT).  A small deadband avoids false flips on parked cars.
+
+timezone: "Asia/Kolkata"
+
+model:
+  weights: "models/vehicle_gate/best.pt"
+  imgsz: 416
+  conf_threshold: 0.35
+  class_map:
+    0: "car"
+    1: "truck"
+
+cameras:
+  - camera_id: "cam_49"
+    display_name: "Main Gate-2 (Ch 49)"
+    rtsp_uri_env_key: "GATE_49_RTSP_URI"
+    # Yard entry/exit choke. Vehicles arrive from the right edge of the yard
+    # and travel right -> left across x ~ 0.68 (centre y ~ 0.28-0.40).
+    # Vertical segment from (0.68, 0.24) to (0.68, 0.75):
+    #   right -> left  = negative -> positive side = IN
+    #   left  -> right = positive -> negative side = OUT
+    # Parked white cars sit at x 0.71-0.82, y 0.12-0.24 (above the segment).
+    line:
+      a: [0.68, 0.24]
+      b: [0.68, 0.75]
+    neg_to_pos_direction: "IN"
+    deadband_norm: 0.015
+    # Main Gate-2 counts vehicles going OUT only.
+    allowed_directions: ["OUT"]
+
+  - camera_id: "cam_51"
+    display_name: "Main Road (Ch 51)"
+    rtsp_uri_env_key: "GATE_51_RTSP_URI"
+    # Left-side road choke. Road traffic runs along the left edge (x 0.0-0.30)
+    # between the main road and the courtyard/gate:
+    #   down the road (y increasing) -> negative -> positive side = IN
+    #   up the road   (y decreasing) -> positive -> negative side = OUT
+    # Parked cars at the left edge sit above y 0.44 (cy ~ 0.21 and ~ 0.41).
+    line:
+      a: [0.00, 0.44]
+      b: [0.30, 0.44]
+    neg_to_pos_direction: "IN"
+    deadband_norm: 0.015
+    # Main Road counts vehicles coming IN only.
+    allowed_directions: ["IN"]

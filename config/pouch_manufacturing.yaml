@@ -1,0 +1,36 @@
+# Pouch Manufacturing Counter Configuration (PRAMA NVR: CONE 2 & CONE 3)
+# Timezone: Asia/Kolkata
+
+system:
+  timezone: "Asia/Kolkata"
+  evidence_dir: "data/evidence/pouches"
+  target_fps: 4.0
+
+cameras:
+  - camera_id: "CONE_2"
+    display_name: "CONE 2 — Output Chute Pouch Counter"
+    rtsp_uri_env_key: "CONE_2_RTSP_URI"
+    nvr_channel: "202"
+    resolution_w: 640
+    resolution_h: 360
+    # Exact teal output conveyor chute circled in red on CONE 2 screenshot
+    chute_roi_norm: [0.27, 0.44, 0.37, 0.62]
+    count_line_y_norm: 0.56        # Relative Y inside full frame (bottom of chute before crate drop)
+    min_pouch_area_px: 30
+    max_pouch_area_px: 1200
+    min_brightness: 165            # White pouches stand out strongly against teal/blue belt
+    cooldown_s: 0.8                # Debounce per pouch crossing
+
+  - camera_id: "CONE_3"
+    display_name: "CONE 3 — Output Chute Pouch Counter"
+    rtsp_uri_env_key: "CONE_3_RTSP_URI"
+    nvr_channel: "702"
+    resolution_w: 640
+    resolution_h: 360
+    # Provisional ROI — calibrate cleanly once first uncorrupted keyframe is reviewed
+    chute_roi_norm: [0.30, 0.45, 0.45, 0.70]
+    count_line_y_norm: 0.60
+    min_pouch_area_px: 30
+    max_pouch_area_px: 1200
+    min_brightness: 165
+    cooldown_s: 0.8

@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wh_inv
+      POSTGRES_USER: wh_inv
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wh_inv_local_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wh_inv"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    profiles: ["optional-cache"]
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      WH_INV_CONFIG: /app/config/warehouse.example.yaml
+      WH_INV_DB_PATH: /app/data/wh_inv.db
+      DATABASE_URL: postgresql://wh_inv:${POSTGRES_PASSWORD:-wh_inv_local_dev}@postgres:5432/wh_inv
+    ports:
+      - "8000:8000"
+    volumes:
+      - appdata:/app/data
+
+volumes:
+  pgdata:
+  appdata:

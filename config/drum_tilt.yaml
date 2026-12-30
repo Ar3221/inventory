@@ -1,0 +1,80 @@
+# Autonomous Drum Tilt Detection & Daily Counting System
+# Reference camera: PRAMA NVR (192.168.0.193:554), "dhoop plant"
+# NOTE: Screenshot frame overlay shows "No.: 29" ("dhoop plant"); user prompt referenced "camera 28".
+# Set DRUM_CAM_RTSP_URI in .env to either /Streaming/Channels/2901 (or 2902 sub) or 2801/2802.
+
+camera:
+  camera_id: "cam_dhoop_plant"
+  display_name: "Dhoop Plant — Drum Monitoring (NVR Ch 29)"
+  nvr_channel_note: "Frame overlay shows No.: 29; verify 28 vs 29 in PRAMA Camera Management."
+  rtsp_uri_env_key: "DRUM_CAM_RTSP_URI"
+  timezone: "Asia/Kolkata"
+  resolution_w: 1280
+  resolution_h: 720
+  target_fps: 4.0                  # CPU-friendly default for i7/16GB; raise to 8-15 FPS on NVIDIA GPU
+  evidence_dir: "data/evidence/drum_tilt"
+  frame_buffer_size: 16
+
+model:
+  family: "yolo26"
+  detection_task: "segment"        # Official Ultralytics 8.4.265: yolo26-seg.yaml
+  base_weights: "yolo26n-seg.pt"   # Official nano seg weights (CPU-friendly)
+  custom_weights_env_key: "DRUM_YOLO_WEIGHTS"
+  model_version: "untrained-v0"    # Updated after custom dataset training
+  min_detection_conf: 0.95         # Strict 95% minimum detection confidence
+
+# Normalized ROIs [x1, y1, x2, y2] and pivot [x, y] calibrated on raw 1280x720 RTSP frame (Ch 2901).
+drums:
+  - drum_id: "DRUM_01"
+    display_name: "Upper Drum (DRUM_01)"
+    enabled: true
+    calibration_version: "cal-v1-raw-720p"
+    roi_norm: [0.22, 0.30, 0.36, 0.49]
+    pivot_norm: [0.29, 0.44]
+    upright_reference_angle_deg: 0.0
+    tilt_direction: "ANY"          # "CW" | "CCW" | "ANY"
+    tilt_threshold_deg: 28.0       # Provisional — calibrate from real tilt footage
+    reset_threshold_deg: 12.0      # Hysteresis reset angle (< tilt_threshold_deg)
+    image_to_physical_scale: 1.0   # Calibrated 2D->3D apparent angle scale
+    smoothing_alpha: 0.35          # EMA smoothing factor (0..1)
+    candidate_persist_s: 0.4
+    confirm_persist_s: 0.8
+    upright_persist_s: 1.0
+    min_confidence: 0.95
+    occlusion_grace_s: 10.0
+
+  - drum_id: "DRUM_02"
+    display_name: "Middle Drum (DRUM_02)"
+    enabled: true
+    calibration_version: "cal-v1-raw-720p"
+    roi_norm: [0.11, 0.45, 0.28, 0.83]
+    pivot_norm: [0.21, 0.72]
+    upright_reference_angle_deg: 0.0
+    tilt_direction: "ANY"
+    tilt_threshold_deg: 28.0
+    reset_threshold_deg: 12.0
+    image_to_physical_scale: 1.0
+    smoothing_alpha: 0.35
+    candidate_persist_s: 0.4
+    confirm_persist_s: 0.8
+    upright_persist_s: 1.0
+    min_confidence: 0.95
+    occlusion_grace_s: 10.0
+
+  - drum_id: "DRUM_03"
+    display_name: "Lower Drum (DRUM_03)"
+    enabled: true
+    calibration_version: "cal-v1-raw-720p"
+    roi_norm: [0.00, 0.77, 0.20, 1.00]
+    pivot_norm: [0.11, 0.94]
+    upright_reference_angle_deg: 0.0
+    tilt_direction: "ANY"
+    tilt_threshold_deg: 28.0
+    reset_threshold_deg: 12.0
+    image_to_physical_scale: 1.0
+    smoothing_alpha: 0.35
+    candidate_persist_s: 0.4
+    confirm_persist_s: 0.8
+    upright_persist_s: 1.0
+    min_confidence: 0.95
+    occlusion_grace_s: 10.0

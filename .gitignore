@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Secrets (NEVER commit — contains NVR / RTSP credentials)
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Runtime data, databases, logs, evidence
+# ---------------------------------------------------------------------------
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+logs/
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# Datasets, captured frames, labels (large, re-creatable)
+# ---------------------------------------------------------------------------
+vehicle_dataset/
+vehicle_dataset_live/
+vehicle_dataset_v2/
+drum_dataset/
+pouch_dataset/
+frames/
+labels/
+nvr_clips/
+
+# ---------------------------------------------------------------------------
+# Model weights: keep only the two custom inference weights the app needs.
+# Base YOLO weights (yolo26n.pt, yolo26s-seg.pt, ...) are downloaded by
+# Ultralytics on demand; training runs / checkpoints stay local.
+# ---------------------------------------------------------------------------
+*.pt
+*.onnx
+*.engine
+models/*
+!models/vehicle_gate/
+models/vehicle_gate/*
+!models/vehicle_gate/best.pt
+!models/drum_tilt/
+models/drum_tilt/*
+!models/drum_tilt/yolo11n_cls_v2/
+models/drum_tilt/yolo11n_cls_v2/*
+!models/drum_tilt/yolo11n_cls_v2/best.pt
+
+# ---------------------------------------------------------------------------
+# OS / editors
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

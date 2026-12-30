@@ -1,0 +1,132 @@
+# Standalone Autonomous Warehouse Inventory System - Example Topology (v1.0)
+system:
+  warehouse_id: "wh_local_01"
+  policy: "AUTONOMOUS_WITH_UNCERTAINTY_PROTECTION"
+  sync_window_ms: 66
+  max_wait_ms: 120
+
+perception:
+  model_family: "yolo26"              # Primary: YOLO26 Nano (CPU-friendly, NMS-free)
+  detection_model: "yolo26n.pt"
+  segmentation_model: "yolo26s-seg.pt" # Optional for GPU servers
+  nms_free: true
+  fallback_model: "yolo11n.pt"
+
+thresholds:
+  det_conf_high: 0.50
+  det_conf_low: 0.20
+  max_occlusion_frames: 75
+  stationary_window_s: 3.0
+  stationary_disp_m: 0.12
+  sigma_pos_m: 0.60
+  tau_s: 6.0
+  max_assoc_gap_s: 10.0
+  t_confirm: 0.78
+  t_candidate: 0.55
+  t_margin: 0.12
+  dedup_radius_m: 0.45
+  count_window_s: 3.0
+  reconcile_interval_s: 60.0
+  reconcile_persistence_windows: 3
+
+cameras:
+  - camera_id: "cam_01"
+    display_name: "Receiving Door North"
+    stream_uri_env_key: "CAM_01_RTSP_URI"
+    resolution_w: 1920
+    resolution_h: 1080
+    target_fps: 4.0
+    homography_matrix: [[0.01, 0.0, 0.0], [0.0, 0.01, 0.0], [0.0, 0.0, 1.0]]
+    zone_ids: ["zone_recv_01"]
+
+  - camera_id: "cam_02"
+    display_name: "Receiving/Storage Overlap"
+    stream_uri_env_key: "CAM_02_RTSP_URI"
+    resolution_w: 1920
+    resolution_h: 1080
+    target_fps: 4.0
+    homography_matrix: [[0.01, 0.0, 0.0], [0.0, 0.01, 0.0], [0.0, 0.0, 1.0]]
+    zone_ids: ["zone_recv_01", "zone_storage_01"]
+
+  - camera_id: "cam_03"
+    display_name: "Dispatch Exit Dock 1"
+    stream_uri_env_key: "CAM_03_RTSP_URI"
+    resolution_w: 1920
+    resolution_h: 1080
+    target_fps: 4.0
+    homography_matrix: [[0.01, 0.0, 0.0], [0.0, 0.01, 0.0], [0.0, 0.0, 1.0]]
+    zone_ids: ["zone_storage_01", "zone_dispatch_01"]
+
+zones:
+  - zone_id: "zone_recv_01"
+    display_name: "Receiving Bay 1"
+    zone_type: "RECEIVING"
+    floor_polygon_m: [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]
+    adjacent_zone_ids: ["zone_storage_01"]
+    coverage_ratio: 0.96
+    min_baseline_conf: 0.80
+
+  - zone_id: "zone_storage_01"
+    display_name: "Main Storage Zone A"
+    zone_type: "STORAGE"
+    floor_polygon_m: [[10.0, 0.0], [22.0, 0.0], [22.0, 10.0], [10.0, 10.0]]
+    adjacent_zone_ids: ["zone_recv_01", "zone_dispatch_01"]
+    coverage_ratio: 0.94
+    min_baseline_conf: 0.80
+
+  - zone_id: "zone_dispatch_01"
+    display_name: "Dispatch Dock 1"
+    zone_type: "DISPATCH"
+    floor_polygon_m: [[22.0, 0.0], [30.0, 0.0], [30.0, 10.0], [22.0, 10.0]]
+    adjacent_zone_ids: ["zone_storage_01"]
+    coverage_ratio: 0.95
+    min_baseline_conf: 0.80
+
+virtual_boundaries:
+  - boundary_id: "bnd_entry_recv_1"
+    display_name: "Receiving Dock Entry"
+    boundary_type: "ENTRY"
+    from_zone_id: null
+    to_zone_id: "zone_recv_01"
+    segment_floor_m: [[0.5, 0.0], [0.5, 10.0]]
+    direction_vector: [1.0, 0.0]
+    hysteresis_m: 0.35
+    min_dwell_ms: 500
+    min_evidence_score: 0.78
+    camera_ids: ["cam_01"]
+
+  - boundary_id: "bnd_xfer_recv_storage"
+    display_name: "Receiving to Storage Gate"
+    boundary_type: "TRANSFER"
+    from_zone_id: "zone_recv_01"
+    to_zone_id: "zone_storage_01"
+    segment_floor_m: [[10.0, 0.0], [10.0, 10.0]]
+    direction_vector: [1.0, 0.0]
+    hysteresis_m: 0.35
+    min_dwell_ms: 500
+    min_evidence_score: 0.78
+    camera_ids: ["cam_02"]
+
+  - boundary_id: "bnd_xfer_storage_dispatch"
+    display_name: "Storage to Dispatch Gate"
+    boundary_type: "TRANSFER"
+    from_zone_id: "zone_storage_01"
+    to_zone_id: "zone_dispatch_01"
+    segment_floor_m: [[22.0, 0.0], [22.0, 10.0]]
+    direction_vector: [1.0, 0.0]
+    hysteresis_m: 0.35
+    min_dwell_ms: 500
+    min_evidence_score: 0.78
+    camera_ids: ["cam_03"]
+
+  - boundary_id: "bnd_exit_dock_1"
+    display_name: "Dispatch Exit Door"
+    boundary_type: "EXIT"
+    from_zone_id: "zone_dispatch_01"
+    to_zone_id: null
+    segment_floor_m: [[29.5, 0.0], [29.5, 10.0]]
+    direction_vector: [1.0, 0.0]
+    hysteresis_m: 0.35
+    min_dwell_ms: 500
+    min_evidence_score: 0.78
+    camera_ids: ["cam_03"]
